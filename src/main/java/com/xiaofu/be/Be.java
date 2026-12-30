@@ -3,6 +3,7 @@ package com.xiaofu.be;
 import com.mojang.logging.LogUtils;
 import com.xiaofu.be.common.enchantment.BeEnchantment;
 import com.xiaofu.be.common.items.BeItems;
+import com.xiaofu.be.common.network.BeNetwork;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.food.FoodProperties;
@@ -43,6 +44,7 @@ public class Be
         context.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
         BeItems.registerItems(modEventBus);
         BeEnchantment.registerEnchantments(modEventBus);
+        BeNetwork.register();
 
     }
 
