@@ -6,6 +6,8 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.Direction;
@@ -26,9 +28,12 @@ public class RealDamageOutlineRenderer {
 
     private static final BufferBuilder OUTLINE_BUILDER = new BufferBuilder(512);
 
-    public static void render(BakedModel model, ItemDisplayContext displayContext, int light, int overlay, PoseStack poseStack) {
+    public static void render(BakedModel model, ItemDisplayContext displayContext, int light, int overlay, PoseStack poseStack, MultiBufferSource bufferSource) {
         if (BeShaders.RealDamageOutlineShader == null) {
             return;
+        }
+        if (bufferSource instanceof MultiBufferSource.BufferSource source) {
+            source.endBatch(Sheets.solidBlockSheet());
         }
         float width = displayContext == ItemDisplayContext.GUI ? GUI_WIDTH : WORLD_WIDTH;
         float depth = width * 0.5F;

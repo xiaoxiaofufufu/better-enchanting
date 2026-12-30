@@ -22,11 +22,14 @@ public abstract class ItemRendererMixin {
     @Unique
     private ItemDisplayContext be$displayContext;
     @Unique
+    private MultiBufferSource be$bufferSource;
+    @Unique
     private boolean be$outlineDrawn;
 
     @Inject(method = "render", at = @At("HEAD"))
     private void be$beginRender(ItemStack stack, ItemDisplayContext displayContext, boolean leftHand, PoseStack poseStack, MultiBufferSource bufferSource, int light, int overlay, BakedModel model, CallbackInfo ci) {
         this.be$displayContext = displayContext;
+        this.be$bufferSource = bufferSource;
         this.be$outlineDrawn = false;
     }
 
@@ -34,7 +37,7 @@ public abstract class ItemRendererMixin {
     private void be$renderModelLists(ItemRenderer itemRenderer, BakedModel model, ItemStack stack, int light, int overlay, PoseStack poseStack, VertexConsumer vertexConsumer) {
         if (!this.be$outlineDrawn && BeEnchantment.hasRealDamage(stack)) {
             this.be$outlineDrawn = true;
-            RealDamageOutlineRenderer.render(model, this.be$displayContext, light, overlay, poseStack);
+            RealDamageOutlineRenderer.render(model, this.be$displayContext, light, overlay, poseStack, this.be$bufferSource);
         }
         itemRenderer.renderModelLists(model, stack, light, overlay, poseStack, vertexConsumer);
     }
