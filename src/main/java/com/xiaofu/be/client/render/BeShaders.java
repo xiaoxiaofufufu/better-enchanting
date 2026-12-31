@@ -9,6 +9,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RegisterShadersEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import org.joml.Matrix4f;
 
 import java.io.IOException;
 
@@ -18,6 +19,7 @@ public class BeShaders {
     public static ShaderInstance RealDamageOutlineShader;
     public static ShaderInstance RealDamageNumberShader;
 
+    private static final Matrix4f OUTLINE_TO_MODEL = new Matrix4f();
     private static float NumberTextWidth;
     private static float NumberTextHeight;
     private static float NumberSplit;
@@ -32,6 +34,14 @@ public class BeShaders {
                 shader -> RealDamageNumberShader = shader);
     }
 
+    public static void setOutlineTransform(Matrix4f pose, boolean gui) {
+        if (gui) {
+            pose.invert(OUTLINE_TO_MODEL);
+        } else {
+            OUTLINE_TO_MODEL.identity();
+        }
+    }
+
     public static void setNumberUniforms(float textWidth, float textHeight, float split) {
         NumberTextWidth = textWidth;
         NumberTextHeight = textHeight;
@@ -42,6 +52,10 @@ public class BeShaders {
         ShaderInstance shader = RealDamageOutlineShader;
         if (shader != null) {
             setUniform(shader, "Time", (float) (System.currentTimeMillis() % 100000L) / 1000.0F);
+            Uniform toModel = shader.getUniform("OutlineToModel");
+            if (toModel != null) {
+                toModel.set(OUTLINE_TO_MODEL);
+            }
         }
         return shader;
     }

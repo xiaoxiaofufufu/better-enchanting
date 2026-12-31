@@ -14,18 +14,24 @@ import org.joml.Matrix4f;
 
 public class RealDamageNumberRenderer {
 
-    private static final float BASE_SCALE = 0.032F;
+    private static final float BASE_SCALE = 0.016F;
     private static final float ADVANCE = 6.0F;
     private static final float TEXT_HEIGHT = 8.0F;
     private static final float GLYPH_WIDTH = 5.0F;
     private static final float DOT_WIDTH = 2.0F;
     private static final float NORMAL_AWAY_DISTANCE = 0.50F;
     private static final float KILL_AWAY_DISTANCE = 0.65F;
-    private static final float KILL_SPLIT_DISTANCE = 1.8F;
+    private static final float NORMAL_UP_SPEED = 1.0F;
+    private static final float KILL_UP_SPEED = 1.35F;
+    private static final float GRAVITY = 7.0F;
+    private static final float FADE_START = 0.30F;
+    private static final float KILL_SPLIT_DISTANCE = 2.25F;
     private static final float KILL_SCALE = 1.35F;
     private static final float POP_TIME_MILLIS = 80.0F;
+    private static final float KILL_POP_TIME_MILLIS = 60.0F;
     private static final float SETTLE_TIME_MILLIS = 150.0F;
-    private static final float[] BOLD_OFFSETS = new float[]{-0.35F, 0.35F};
+    private static final float KILL_SETTLE_TIME_MILLIS = 190.0F;
+    private static final float[] BOLD_OFFSETS = new float[]{-0.20F, 0.20F};
 
     private static final BufferBuilder NUMBER_BUILDER = new BufferBuilder(512);
 
@@ -38,26 +44,28 @@ public class RealDamageNumberRenderer {
         if (age >= lifetime) {
             return;
         }
-        float pop = 1.0F;
-        if (age < POP_TIME_MILLIS) {
-            pop = 0.6F + 0.55F * (age / POP_TIME_MILLIS);
-        } else if (age < SETTLE_TIME_MILLIS) {
-            pop = 1.15F - 0.15F * ((age - POP_TIME_MILLIS) / (SETTLE_TIME_MILLIS - POP_TIME_MILLIS));
-        }
+        float pop = getPopScale(age, number.killed);
         float scale = BASE_SCALE * pop * (number.killed ? KILL_SCALE : 1.0F);
         float split = 0.0F;
         if (number.killed) {
-            float progress = Mth.clamp((age - RealDamageNumber.HOLD_MILLIS) / (float) RealDamageNumber.KILL_SPLIT_MILLIS, 0.0F, 1.0F);
-            split = progress * (2.0F - progress);
+            float progress = Mth.clamp(age / (float) RealDamageNumber.KILL_SPLIT_MILLIS, 0.0F, 1.0F);
+            // 首帧就留出切口，抵消缩放回弹对两半间距的影响。
+            split = Mth.lerp(easeOutCubic(progress), 0.08F, 1.0F) / pop;
         }
         float driftMillis = number.killed ? RealDamageNumber.KILL_DRIFT_MILLIS : RealDamageNumber.NORMAL_DRIFT_MILLIS;
-        float drift = Mth.clamp(1.0F - (lifetime - age) / driftMillis, 0.0F, 1.0F);
-        float away = (number.killed ? KILL_AWAY_DISTANCE : NORMAL_AWAY_DISTANCE) * drift * drift;
-        float alpha = 1.0F - drift;
+        float elapsed = Math.max(0.0F, age - (lifetime - driftMillis));
+        float drift = elapsed / driftMillis;
+        float away = (number.killed ? KILL_AWAY_DISTANCE : NORMAL_AWAY_DISTANCE) * drift;
+        // 抛出后按秒计算竖直位移，两半共用同一条抛物线。
+        float seconds = elapsed / 1000.0F;
+        float upSpeed = number.killed ? KILL_UP_SPEED : NORMAL_UP_SPEED;
+        float height = upSpeed * seconds - 0.5F * GRAVITY * seconds * seconds;
+        float fade = Mth.clamp((drift - FADE_START) / (1.0F - FADE_START), 0.0F, 1.0F);
+        float alpha = 1.0F - smoothStep(fade);
         Vec3 cameraPos = camera.getPosition();
         int color = ((int) (alpha * 255.0F) << 24) | 0xFFFFFF;
         poseStack.pushPose();
-        poseStack.translate(number.x + number.directionX * away - cameraPos.x, number.y - cameraPos.y, number.z + number.directionZ * away - cameraPos.z);
+        poseStack.translate(number.x + number.directionX * away - cameraPos.x, number.y + height - cameraPos.y, number.z + number.directionZ * away - cameraPos.z);
         poseStack.mulPose(camera.rotation());
         poseStack.scale(-scale, -scale, scale);
         RenderSystem.disableDepthTest();
@@ -69,6 +77,28 @@ public class RealDamageNumberRenderer {
         }
         RenderSystem.enableDepthTest();
         poseStack.popPose();
+    }
+
+    private static float getPopScale(long age, boolean killed) {
+        float popTime = killed ? KILL_POP_TIME_MILLIS : POP_TIME_MILLIS;
+        float settleTime = killed ? KILL_SETTLE_TIME_MILLIS : SETTLE_TIME_MILLIS;
+        float peak = killed ? 1.32F : 1.15F;
+        if (age < popTime) {
+            return Mth.lerp(easeOutCubic(age / popTime), 0.6F, peak);
+        }
+        if (age < settleTime) {
+            return Mth.lerp(smoothStep((age - popTime) / (settleTime - popTime)), peak, 1.0F);
+        }
+        return 1.0F;
+    }
+
+    private static float easeOutCubic(float progress) {
+        float remaining = 1.0F - progress;
+        return 1.0F - remaining * remaining * remaining;
+    }
+
+    private static float smoothStep(float progress) {
+        return progress * progress * (3.0F - 2.0F * progress);
     }
 
     private static void renderText(PoseStack poseStack, String text, int color, float split) {

@@ -2,12 +2,12 @@ package com.xiaofu.be.client.render;
 
 public class RealDamageNumber {
 
-    public static final long HOLD_MILLIS = 300L;
-    public static final long KILL_SPLIT_MILLIS = 350L;
+    public static final long NORMAL_HOLD_MILLIS = 300L;
+    public static final long KILL_SPLIT_MILLIS = 220L;
     public static final long NORMAL_DRIFT_MILLIS = 550L;
-    public static final long KILL_DRIFT_MILLIS = 900L;
-    public static final long NORMAL_LIFETIME_MILLIS = HOLD_MILLIS + NORMAL_DRIFT_MILLIS;
-    public static final long KILL_LIFETIME_MILLIS = HOLD_MILLIS + KILL_SPLIT_MILLIS + KILL_DRIFT_MILLIS;
+    public static final long KILL_DRIFT_MILLIS = 750L;
+    public static final long NORMAL_LIFETIME_MILLIS = NORMAL_HOLD_MILLIS + NORMAL_DRIFT_MILLIS;
+    public static final long KILL_LIFETIME_MILLIS = KILL_SPLIT_MILLIS + KILL_DRIFT_MILLIS;
 
     public final double x;
     public final double y;

@@ -35,7 +35,10 @@ public class RealDamageOutlineRenderer {
         if (bufferSource instanceof MultiBufferSource.BufferSource source) {
             source.endBatch(Sheets.solidBlockSheet());
         }
-        float width = displayContext == ItemDisplayContext.GUI ? GUI_WIDTH : WORLD_WIDTH;
+        boolean gui = displayContext == ItemDisplayContext.GUI;
+        // GUI 顶点已包含物品槽的平移和缩放，流光按物品自身坐标计算。
+        BeShaders.setOutlineTransform(poseStack.last().pose(), gui);
+        float width = gui ? GUI_WIDTH : WORLD_WIDTH;
         float depth = width * 0.5F;
         OUTLINE_BUILDER.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.NEW_ENTITY);
         for (float x : OUTLINE_SIGNS) {
